@@ -1,0 +1,57 @@
+{
+  "manifest_version": 1,
+  "id": "tron.google.tasks",
+  "name": "Google Tasks",
+  "category": "productivity",
+  "platform": "any",
+  "runtime": "declarative",
+  "description": {
+    "zh-CN": "通过 Google 官方远程 Tasks MCP 让 Agent 查看任务列表与任务，创建、更新、完成、移动和删除任务（写操作受交互式确认保护）。",
+    "en": "Connects Agents to Google's official hosted Tasks MCP server for managing task lists and tasks."
+  },
+  "version": "1.0.0",
+  "framework": "^1.1.0",
+  "dependencies": [
+    {
+      "id": "tron.account.google",
+      "version": "^1.0.0"
+    }
+  ],
+  "external_accounts": [
+    {
+      "accountKind": "google.workspace",
+      "required": true,
+      "scopes": [
+        "https://www.googleapis.com/auth/tasks.readonly",
+        "https://www.googleapis.com/auth/tasks"
+      ]
+    }
+  ],
+  "mcp": [
+    {
+      "id": "tron.google.tasks.mcp",
+      "transport": "http",
+      "url": "https://tasksmcp.googleapis.com/mcp/v1",
+      "fallback_url": "https://tasksmcp.googleapis.com/mcp/v1self",
+      "elicitation": "fallback_on_headless",
+      "auth": {
+        "kind": "external_account",
+        "accountKind": "google.workspace",
+        "scopes": [
+          "https://www.googleapis.com/auth/tasks.readonly",
+          "https://www.googleapis.com/auth/tasks"
+        ]
+      },
+      "skills": {
+        "enabled": true
+      }
+    }
+  ],
+  "skills": [
+    "skills"
+  ],
+  "resources": [
+    "README.md",
+    "build-info.json"
+  ]
+}

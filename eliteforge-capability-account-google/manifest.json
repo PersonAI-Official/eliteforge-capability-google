@@ -1,0 +1,210 @@
+{
+  "manifest_version": 1,
+  "id": "tron.account.google",
+  "name": "Google Workspace Account",
+  "category": "platform services",
+  "platform": "any",
+  "runtime": "declarative",
+  "description": {
+    "zh-CN": "Google Workspace 账号声明包：声明 Google 官方 OAuth 端点与 Google Workspace 全家桶 scope 目录，由 Framework 内置 OAuth2 引擎（framework.oauth2.default）执行协议。",
+    "en": "Declarative Google Workspace account pack: declares Google's official OAuth endpoints and the Google Workspace scope catalogue; the Framework built-in OAuth2 engine (framework.oauth2.default) runs the protocol."
+  },
+  "version": "1.0.0",
+  "framework": "^1.1.0",
+  "dependencies": [],
+  "oauth2_providers": [
+    {
+      "id": "tron.account.google.oauth",
+      "accountKind": "google.workspace",
+      "displayName": "Google Workspace",
+      "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+      "tokenUrl": "https://oauth2.googleapis.com/token",
+      "revocationUrl": "https://oauth2.googleapis.com/revoke",
+      "userinfoUrl": "https://openidconnect.googleapis.com/v1/userinfo",
+      "clientId": "${GOOGLE_OAUTH_CLIENT_ID}",
+      "usePkce": true,
+      "defaultScopes": [
+        "openid",
+        "https://www.googleapis.com/auth/userinfo.email",
+        "https://www.googleapis.com/auth/userinfo.profile"
+      ],
+      "extraAuthParams": {
+        "access_type": "offline",
+        "include_granted_scopes": "true",
+        "prompt": "consent"
+      },
+      "scopes": [
+        {
+          "id": "openid",
+          "name": "OpenID Connect 身份",
+          "description": "以 OpenID Connect 确认用户身份并签发 id_token，用于稳定识别账号。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/userinfo.email",
+          "name": "查看邮箱地址",
+          "description": "查看用户 Google 账号的邮箱地址。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/userinfo.profile",
+          "name": "查看基本资料",
+          "description": "查看用户 Google 账号的基本资料（姓名、头像等）。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/gmail.readonly",
+          "name": "Gmail 只读",
+          "description": "读取用户的 Gmail 邮件及其元数据（Messages、Threads、Labels）。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/gmail.compose",
+          "name": "Gmail 撰写",
+          "description": "创建、读取和更新 Gmail 草稿，以及发送草稿。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/gmail.send",
+          "name": "Gmail 发送",
+          "description": "代表用户发送邮件。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/gmail.modify",
+          "name": "Gmail 管理",
+          "description": "读取、撰写、发送以及修改 Gmail 邮件和会话标签；不能永久删除邮件。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/gmail.labels",
+          "name": "Gmail 标签",
+          "description": "创建、读取、更新和删除 Gmail 标签。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/calendar.readonly",
+          "name": "Calendar 只读",
+          "description": "读取用户的日历与日程。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+          "name": "Calendar 日历列表只读",
+          "description": "查看用户 Google 日历列表的订阅元数据。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/calendar.events.readonly",
+          "name": "Calendar 日程只读",
+          "description": "查看用户所有日历上的日程。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/calendar.events.freebusy",
+          "name": "Calendar 空闲时间",
+          "description": "查看用户日历的忙碌/空闲时间信息。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/calendar.events",
+          "name": "Calendar 事件",
+          "description": "查看、创建和修改用户所有日历上的日程。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/drive.readonly",
+          "name": "Drive 只读",
+          "description": "查看并下载用户的所有 Google Drive 文件。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/drive.file",
+          "name": "Drive 文件（按文件授权）",
+          "description": "查看、编辑和删除仅由本应用创建或打开的 Drive 文件；不授予整个 Drive 的访问权。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/drive",
+          "name": "Drive 完整访问",
+          "description": "查看、编辑、创建和删除用户的所有 Google Drive 文件。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/documents",
+          "name": "Google Docs",
+          "description": "查看、创建和编辑 Google Docs 文档。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/documents.readonly",
+          "name": "Google Docs 只读",
+          "description": "查看 Google Docs 文档及其内容。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/spreadsheets",
+          "name": "Google Sheets",
+          "description": "查看、创建和编辑 Google Sheets 电子表格。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/spreadsheets.readonly",
+          "name": "Google Sheets 只读",
+          "description": "查看 Google Sheets 电子表格及其内容。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/presentations",
+          "name": "Google Slides",
+          "description": "查看、创建和编辑 Google Slides 演示文稿。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/presentations.readonly",
+          "name": "Google Slides 只读",
+          "description": "查看 Google Slides 演示文稿及其内容。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/chat.spaces.readonly",
+          "name": "Chat 空间只读",
+          "description": "查看 Google Chat 空间及其元数据。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/chat.memberships.readonly",
+          "name": "Chat 成员只读",
+          "description": "查看 Google Chat 空间成员。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/chat.messages.readonly",
+          "name": "Chat 消息只读",
+          "description": "查看 Google Chat 消息和会话。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/chat.messages.create",
+          "name": "Chat 发送消息",
+          "description": "代表用户向 Google Chat 发送新消息。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/chat.users.readstate",
+          "name": "Chat 已读状态",
+          "description": "查看和更新用户的 Google Chat 已读状态。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/chat.memberships",
+          "name": "Chat 成员管理",
+          "description": "查看、添加和移除 Google Chat 空间成员。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/chat.messages.reactions.create",
+          "name": "Chat 表情回应",
+          "description": "在 Google Chat 消息上添加表情回应。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/chat.spaces.create",
+          "name": "Chat 创建空间",
+          "description": "创建 Google Chat 空间。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/chat.users.spacesettings",
+          "name": "Chat 空间设置",
+          "description": "查看和更新用户的 Google Chat 空间设置。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/tasks.readonly",
+          "name": "Tasks 只读",
+          "description": "查看用户的 Google Tasks 任务列表和任务。"
+        },
+        {
+          "id": "https://www.googleapis.com/auth/tasks",
+          "name": "Tasks 完整访问",
+          "description": "查看、创建、编辑和删除用户的 Google Tasks 任务。"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    "README.md",
+    "LICENSE",
+    "build-info.json"
+  ]
+}

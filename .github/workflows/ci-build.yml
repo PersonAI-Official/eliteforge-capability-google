@@ -1,0 +1,217 @@
+name: CI & Build Google Capability Packs
+
+# Unified CI, parallel build, and release workflow for all 9 declarative Google
+# Workspace capability packs:
+#   - check:          runs `make doctor` + `make lint` (syntax, manifest rules,
+#                     cross-pack scope catalogue, and cross-pack VERSION sync)
+#   - build-products: builds all 8 product packs in parallel via matrix
+#   - build-account:  builds `tron.account.google` in parallel with products
+#                     (strict on tags / when OAuth secret is configured; smoke
+#                     build with ALLOW_PLACEHOLDER_CLIENT_ID=1 on PRs without
+#                     secrets and skips artifact upload)
+#   - release:        on version tag push, collects all 9 ZIPs + SHA256SUMS and
+#                     creates a GitHub Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['[0-9]*.[0-9]*.[0-9]*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-build-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  check:
+    name: Check & Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify root VERSION and tag match
+        id: version
+        shell: bash
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          echo "Root VERSION: ${version}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            if [[ "${GITHUB_REF_NAME}" != "${version}" ]]; then
+              echo "Tag ${GITHUB_REF_NAME} does not match VERSION (${version})" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Run doctor checks
+        run: make doctor
+
+      - name: Run lint, scope catalogue, and version sync checks
+        run: make lint
+
+      - name: Verify no sub-directory workflows exist
+        shell: bash
+        run: |
+          found="$(find eliteforge-capability-* -path '*/.github/workflows/*' -type f || true)"
+          if [[ -n "${found}" ]]; then
+            echo "Unexpected sub-directory GitHub workflows found:" >&2
+            echo "${found}" >&2
+            exit 1
+          fi
+
+  build-products:
+    name: Build (${{ matrix.pack }})
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        pack:
+          - gmail
+          - calendar
+          - drive
+          - docs
+          - sheets
+          - slides
+          - chat
+          - tasks
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build ${{ matrix.pack }} pack
+        run: make build PACK="eliteforge-capability-google-${{ matrix.pack }}"
+
+      - name: Verify built archive
+        shell: bash
+        run: |
+          shopt -s nullglob
+          dir="eliteforge-capability-google-${{ matrix.pack }}"
+          matches=( "${dir}/output/tron.google.${{ matrix.pack }}.any-${{ needs.check.outputs.version }}.zip" )
+          if [ ${#matches[@]} -ne 1 ]; then
+            echo "Expected exactly one archive for ${{ matrix.pack }}, got ${#matches[@]}" >&2
+            exit 1
+          fi
+          archive="${matches[0]}"
+          echo "Built archive: ${archive}"
+          unzip -Z1 "${archive}" | tee "/tmp/${{ matrix.pack }}-archive-files.txt"
+          if grep -Eiq '\.(exe|dll|dylib|so)$' "/tmp/${{ matrix.pack }}-archive-files.txt"; then
+            echo "Native binary leaked into declarative archive: ${archive}" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tron-google-${{ matrix.pack }}-any
+          path: eliteforge-capability-google-${{ matrix.pack }}/output/tron.google.${{ matrix.pack }}.any-*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  build-account:
+    name: Build (account-google)
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TRON_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.TRON_GOOGLE_OAUTH_CLIENT_ID }}
+      TRON_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.TRON_GOOGLE_OAUTH_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build account-google pack
+        id: build
+        shell: bash
+        run: |
+          if [[ -n "${TRON_GOOGLE_OAUTH_CLIENT_ID}" ]]; then
+            echo "Using repository secret TRON_GOOGLE_OAUTH_CLIENT_ID"
+            make build PACK=eliteforge-capability-account-google
+            echo "real_credentials=true" >> "${GITHUB_OUTPUT}"
+          elif [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "TRON_GOOGLE_OAUTH_CLIENT_ID secret is required for tag releases" >&2
+            exit 1
+          else
+            echo "::warning::TRON_GOOGLE_OAUTH_CLIENT_ID not set; running placeholder smoke build only (artifact will not be uploaded)."
+            ALLOW_PLACEHOLDER_CLIENT_ID=1 make build PACK=eliteforge-capability-account-google
+            echo "real_credentials=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Verify built archive
+        shell: bash
+        run: |
+          shopt -s nullglob
+          matches=( "eliteforge-capability-account-google/output/tron.account.google.universal-${{ needs.check.outputs.version }}.zip" )
+          if [ ${#matches[@]} -ne 1 ]; then
+            echo "Expected exactly one account archive, got ${#matches[@]}" >&2
+            exit 1
+          fi
+          echo "Built archive: ${matches[0]}"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.build.outputs.real_credentials == 'true' }}
+        with:
+          name: tron-account-google-universal
+          path: eliteforge-capability-account-google/output/tron.account.google.universal-*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Create Release
+    if: ${{ !failure() && !cancelled() && github.ref_type == 'tag' }}
+    needs: [check, build-products, build-account]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          mkdir -p release
+          version="${GITHUB_REF_NAME}"
+          for pack in gmail calendar drive docs sheets slides chat tasks; do
+            src="artifacts/tron-google-${pack}-any/tron.google.${pack}.any-${version}.zip"
+            if [[ ! -f "${src}" ]]; then
+              echo "Missing expected archive: ${src}" >&2
+              exit 1
+            fi
+            cp "${src}" release/
+          done
+          account_src="artifacts/tron-account-google-universal/tron.account.google.universal-${version}.zip"
+          if [[ ! -f "${account_src}" ]]; then
+            echo "Missing expected archive: ${account_src}" >&2
+            exit 1
+          fi
+          cp "${account_src}" release/
+          (cd release && sha256sum *.zip > SHA256SUMS)
+          ls -la release
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release/* --title "${GITHUB_REF_NAME}" --verify-tag --generate-notes

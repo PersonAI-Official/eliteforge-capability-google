@@ -1,0 +1,61 @@
+{
+  "manifest_version": 1,
+  "id": "tron.google.slides",
+  "name": "Google Slides",
+  "category": "productivity",
+  "platform": "any",
+  "runtime": "declarative",
+  "description": {
+    "zh-CN": "通过 Google 官方远程 Slides MCP 让 Agent 读取演示文稿、单页内容与缩略图，并批量更新幻灯片（写操作受交互式确认保护）。",
+    "en": "Connects Agents to Google's official hosted Slides MCP server for reading presentations, slide pages, thumbnails, and updating slides."
+  },
+  "version": "1.0.0",
+  "framework": "^1.1.0",
+  "dependencies": [
+    {
+      "id": "tron.account.google",
+      "version": "^1.0.0"
+    }
+  ],
+  "external_accounts": [
+    {
+      "accountKind": "google.workspace",
+      "required": true,
+      "scopes": [
+        "https://www.googleapis.com/auth/presentations.readonly",
+        "https://www.googleapis.com/auth/presentations",
+        "https://www.googleapis.com/auth/drive.readonly",
+        "https://www.googleapis.com/auth/drive.file"
+      ]
+    }
+  ],
+  "mcp": [
+    {
+      "id": "tron.google.slides.mcp",
+      "transport": "http",
+      "url": "https://slidesmcp.googleapis.com/mcp/v1",
+      "fallback_url": "https://slidesmcp.googleapis.com/mcp/v1self",
+      "elicitation": "fallback_on_headless",
+      "auth": {
+        "kind": "external_account",
+        "accountKind": "google.workspace",
+        "scopes": [
+          "https://www.googleapis.com/auth/presentations.readonly",
+          "https://www.googleapis.com/auth/presentations",
+          "https://www.googleapis.com/auth/drive.readonly",
+          "https://www.googleapis.com/auth/drive.file"
+        ]
+      },
+      "skills": {
+        "enabled": true
+      }
+    }
+  ],
+  "skills": [
+    "skills"
+  ],
+  "resources": [
+    "README.md",
+    "build-info.json"
+  ]
+}
