@@ -28,7 +28,7 @@ const HELP = `统一命令：
   make format        跳过（未配置代码格式化工具）
   make lint          执行脚本语法检查、manifest 静态校验、跨包 scope 校验与版本一致性校验
   make test          跳过（按仓库约定不包含测试代码；不受 SKIP_TESTS 影响）
-  make build         构建产品能力包；设置 TRON_GOOGLE_OAUTH_CLIENT_ID 或 ALLOW_PLACEHOLDER_CLIENT_ID=1 时一并构建账号包
+  make build         构建全部 9 个无密钥能力包 ZIP；
   make dev           明确报错（纯声明能力包无常驻开发服务）
   make deploy        明确报错（尚未配置发布仓库，请通过 Tron 能力中心或 GitHub Release 发布）
 
@@ -40,8 +40,7 @@ const HELP = `统一命令：
   VERSION=<ver>               目标 SemVer 版本号（默认读取根目录 VERSION；适用于 doctor/lint/build/sync-version/deploy）
   SKIP_TESTS=true|false       是否跳过生命周期隐含测试，默认 false（仅适用于 install/build/deploy；本仓库无隐含测试）
   PACK=<dir|slug>             仅操作单个子包（例如 PACK=calendar 或 PACK=eliteforge-capability-account-google）
-  BUMP=patch|minor|major      递增类型，默认 patch（仅适用于 bump-version）
-  ALLOW_PLACEHOLDER_CLIENT_ID 设为 1 时允许账号包以占位符 Client ID 做本地冒烟构建（适用于 build）`;
+  BUMP=patch|minor|major      递增类型，默认 patch（仅适用于 bump-version）`;
 
 const root = process.cwd();
 const command = process.argv[2];
@@ -365,13 +364,7 @@ try {
       if (skipTests) console.log('提示：SKIP_TESTS=true 已接收；纯声明能力包构建阶段不包含测试。');
       const rootVersion = readRootVersion();
       const effectiveVersion = versionArg ? assertSemver(versionArg) : rootVersion;
-      const hasClientId = Boolean((process.env.TRON_GOOGLE_OAUTH_CLIENT_ID ?? '').trim());
-      const allowPlaceholder = (process.env.ALLOW_PLACEHOLDER_CLIENT_ID ?? '').trim() === '1';
       for (const dir of targets) {
-        if (dir === ACCOUNT_PACK_DIR && !selected && !hasClientId && !allowPlaceholder) {
-          console.log(`\n==> [${dir}] 跳过构建（未设置 TRON_GOOGLE_OAUTH_CLIENT_ID 且未设置 ALLOW_PLACEHOLDER_CLIENT_ID=1；单独构建请执行 make build PACK=${ACCOUNT_PACK_DIR}）`);
-          continue;
-        }
         runPackCommand(dir, 'build', effectiveVersion);
       }
       break;

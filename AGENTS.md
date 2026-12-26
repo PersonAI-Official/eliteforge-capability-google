@@ -5,7 +5,7 @@
 - 各子包保持**独立可构建、独立可校验**，并保留原有的 `.git` 历史（如已存在的 `account-google` 与 `google-gmail` 子仓库）。
 - 所有产品包只依赖 `tron.account.google ^1.0.0`，不声明 `tron.oauth2` 依赖；OAuth2 协议由 Framework 内置 `framework.oauth2.default` 引擎执行。
 - 产品包 `external_accounts[0].scopes` 与 `mcp[0].auth.scopes` 必须完全一致，且每个 scope 都必须在 `eliteforge-capability-account-google/manifest.json` 的 `oauth2_providers[0].scopes` 目录中登记；根目录 `make lint` 会执行跨包校验。
-- 绝不提交真实 Client ID / Client Secret 或 token；仅 `tron.account.google` 在构建期通过环境变量 `TRON_GOOGLE_OAUTH_CLIENT_ID` / `TRON_GOOGLE_OAUTH_CLIENT_SECRET` 注入，产品包不包含任何密钥。
+- 绝不提交真实 Client ID / Client Secret 或 token；所有能力包（含 `tron.account.google`）均不得在 `manifest.json` 中嵌入 `clientId` 或 `clientSecret`，OAuth 客户端凭据统一由宿主 Tron 在「设置 → 外部服务账号」中管理并加密存储（AES-256-GCM，主密钥位于系统钥匙串或 `TRON_MASTER_KEY`）。
 - 修改文档中的 Google Cloud 配置说明时，保持「产品 API + 对应 `*mcp.googleapis.com` 双 API」与「OAuth Client 勾选 *Use this client for an AI-powered agent*」两条诊断闭环。
 - 根目录 `VERSION` 是全部 9 个子包的单一版本来源；升级版本时使用 `make sync-version VERSION=<ver>` 或 `make bump-version BUMP=patch|minor|major`，`make doctor` 与 `make lint` 会校验各子包 `manifest.json`、依赖范围与 `SKILL.md` `metadata.version` 是否一致。
 - GitHub Actions 统一由根目录 `.github/workflows/ci-build.yml` 编排（校验 + 并行矩阵构建 + tag 发布），不要在子目录内新增 `.github/workflows/`。

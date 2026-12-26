@@ -1,6 +1,7 @@
-// Build the declarative `tron.account.google` pack: inject build-time OAuth
-// client settings, mirror the Framework manifest rules statically, then write
-// the checksummed archive the Tron installer accepts. Node.js >= 22, no deps.
+// Build the pure-declarative, secret-free `tron.account.google` pack:
+// mirror the Framework manifest rules statically, reject any embedded clientId
+// or clientSecret, then write the checksummed archive the Tron installer
+// accepts. Node.js >= 22, no deps.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -12,11 +13,6 @@ export const PACK_ID = 'tron.account.google';
 export const REMOVED_ENGINE_DEPENDENCY_ID = 'tron.oauth2';
 export const EXPECTED_PLATFORM = 'any';
 export const EXPECTED_RUNTIME = 'declarative';
-export const CLIENT_ID_ENV = 'TRON_GOOGLE_OAUTH_CLIENT_ID';
-export const CLIENT_SECRET_ENV = 'TRON_GOOGLE_OAUTH_CLIENT_SECRET';
-export const ALLOW_PLACEHOLDER_ENV = 'ALLOW_PLACEHOLDER_CLIENT_ID';
-export const CLIENT_ID_TEMPLATE = '${GOOGLE_OAUTH_CLIENT_ID}';
-export const CLIENT_ID_PLACEHOLDER = 'REPLACE_ME_GOOGLE_OAUTH_CLIENT_ID';
 export const BUILD_INFO = 'build-info.json';
 export const RESERVED_PATHS = ['manifest.json', 'checksums.json', 'signature.json', 'receipt.json'];
 export const PROTOCOL_PARAMS = ['response_type', 'client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method'];
@@ -61,7 +57,7 @@ const atLeast = (version, minimum) => {
   return true;
 };
 
-export function validateManifest(manifest, { root = process.cwd(), requireTemplate = false } = {}) {
+export function validateManifest(manifest, { root = process.cwd() } = {}) {
   validateId(manifest.id);
   if (manifest.id !== PACK_ID) throw new Error(`包 ID 必须为 ${PACK_ID}`);
   if (manifest.manifest_version !== 1) throw new Error('manifest_version 必须为 1');
@@ -70,8 +66,6 @@ export function validateManifest(manifest, { root = process.cwd(), requireTempla
   if (manifest.platform !== EXPECTED_PLATFORM || manifest.runtime !== EXPECTED_RUNTIME) {
     throw new Error(`账号包必须声明 platform: "${EXPECTED_PLATFORM}" 与 runtime: "${EXPECTED_RUNTIME}"`);
   }
-  // `oauth2_providers` entered the Framework manifest at 1.0.13; older hosts
-  // reject the field as unknown.
   const framework = caretMinimum(manifest.framework);
   if (!framework) throw new Error('framework 必须是 ^x.y.z 形式的范围');
   if (!atLeast(framework, [1, 1, 0])) throw new Error('framework 范围不得低于 ^1.1.0（声明式 manifest 与内置 OAuth2 引擎）');
@@ -79,8 +73,6 @@ export function validateManifest(manifest, { root = process.cwd(), requireTempla
   for (const key of DECLARATION_ONLY_KEYS) {
     if (manifest[key]?.length) throw new Error(`声明型账号包不得包含 ${key}`);
   }
-  // No configuration: a declared `config_schema` would make the host validate a
-  // null configuration on import, so the key must stay absent.
   if (manifest.config_schema !== undefined) {
     throw new Error('声明型账号包没有配置项，不得声明 config_schema');
   }
@@ -115,13 +107,16 @@ export function validateManifest(manifest, { root = process.cwd(), requireTempla
     httpsUrl(provider.tokenUrl, `${label} 的 tokenUrl`);
     if (provider.revocationUrl !== undefined) httpsUrl(provider.revocationUrl, `${label} 的 revocationUrl`);
     if (provider.userinfoUrl !== undefined) httpsUrl(provider.userinfoUrl, `${label} 的 userinfoUrl`);
-    if (typeof provider.clientId !== 'string' || !provider.clientId) throw new Error(`${label} 缺少 clientId`);
-    if (requireTemplate && provider.clientId !== CLIENT_ID_TEMPLATE) throw new Error(`manifest.json 的 clientId 必须保留模板占位符 ${CLIENT_ID_TEMPLATE}，由构建脚本从环境变量注入`);
-    if (provider.clientSecret !== undefined) {
-      if (requireTemplate) throw new Error('manifest.json 不得写入 clientSecret；请通过环境变量在构建期注入，绝不提交真实密钥');
-      if (typeof provider.clientSecret !== 'string' || !provider.clientSecret) throw new Error(`${label} 的 clientSecret 必须是非空字符串`);
+    if (provider.clientId !== undefined) {
+      throw new Error(`${label} 不得在 manifest.json 中嵌入 clientId；OAuth 客户端凭据统一由宿主 Tron 管理`);
     }
-    if (!Array.isArray(provider.defaultScopes) || provider.defaultScopes.some(scope => typeof scope !== 'string' || !scope)) throw new Error(`${label} 的 defaultScopes 必须是字符串数组`);
+    if (provider.clientSecret !== undefined) {
+      throw new Error(`${label} 不得在 manifest.json 中嵌入 clientSecret；OAuth 客户端凭据统一由宿主 Tron 管理`);
+    }
+    if (provider.clientSecretRequired !== true) {
+      throw new Error(`${label} 必须声明 clientSecretRequired: true（Google Workspace AI Agent OAuth 客户端为机密客户端）`);
+    }
+    if (!Array.isArray(provider.defaultScopes) || provider.defaultScopes.some((scope) => typeof scope !== 'string' || !scope)) throw new Error(`${label} 的 defaultScopes 必须是字符串数组`);
     if (typeof provider.usePkce !== 'boolean') throw new Error(`${label} 的 usePkce 必须是布尔值`);
     const extra = provider.extraAuthParams ?? {};
     for (const [key, value] of Object.entries(extra)) {
@@ -135,8 +130,6 @@ export function validateManifest(manifest, { root = process.cwd(), requireTempla
       if (typeof scope.name !== 'string' || !scope.name.trim()) throw new Error(`${label} 的 scope ${scope.id} 缺少 name`);
       if (scope.description !== undefined && typeof scope.description !== 'string') throw new Error(`${label} 的 scope ${scope.id} 的 description 必须是字符串`);
     }
-    // Every default scope needs a catalogue entry so the host renders a name,
-    // never the raw scope URL.
     for (const scope of provider.defaultScopes) {
       if (!scopeIds.has(scope)) throw new Error(`${label} 的 defaultScope ${scope} 未在 scopes 目录中登记，界面会露出原始 scope`);
     }
@@ -152,45 +145,15 @@ export function validateManifest(manifest, { root = process.cwd(), requireTempla
 }
 
 export function checkProject(root) {
-  const manifest = validateManifest(readJson(root, 'manifest.json'), { root, requireTemplate: true });
+  const manifest = validateManifest(readJson(root, 'manifest.json'), { root });
   if (manifest.oauth2_providers.length !== 1) throw new Error('本包只声明 oauth2_providers[0]');
   return manifest;
 }
 
-function readEnv(env, name) {
-  const value = env[name];
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-// Resolves the shipped `clientId`/`clientSecret` from build-time environment
-// variables. A missing or still-templated client ID yields the placeholder;
-// `build` decides whether that is acceptable. Values are never logged.
-export function resolveClient(env) {
-  const clientId = readEnv(env, CLIENT_ID_ENV);
-  const injected = Boolean(clientId) && clientId !== CLIENT_ID_TEMPLATE && clientId !== CLIENT_ID_PLACEHOLDER;
-  return {
-    clientId: injected ? clientId : CLIENT_ID_PLACEHOLDER,
-    clientSecret: readEnv(env, CLIENT_SECRET_ENV),
-    injected,
-  };
-}
-
-// Only an explicit `ALLOW_PLACEHOLDER_CLIENT_ID=1` admits a placeholder pack;
-// it serves local protocol smoke tests and cannot authorize with Google.
-export function allowPlaceholder(env) {
-  return readEnv(env, ALLOW_PLACEHOLDER_ENV) === '1';
-}
-
-export function build(root, { version = '', env = process.env } = {}) {
+export function build(root, { version = '' } = {}) {
   const manifest = checkProject(root);
   if (version && version !== manifest.version) throw new Error('VERSION 必须与 manifest.json 一致');
   const provider = manifest.oauth2_providers[0];
-  const { clientId, clientSecret, injected } = resolveClient(env);
-  if (!injected && !allowPlaceholder(env)) {
-    throw new Error(`未设置 ${CLIENT_ID_ENV}（或仍为占位符）：clientId 只能写为 ${CLIENT_ID_PLACEHOLDER}，这样的包无法通过 Google 授权；请设置真实的 Client ID，或仅为本地协议冒烟显式设置 ${ALLOW_PLACEHOLDER_ENV}=1`);
-  }
-  provider.clientId = clientId;
-  if (clientSecret) provider.clientSecret = clientSecret;
   const files = new Map();
   for (const resource of manifest.resources) {
     if (resource === BUILD_INFO) continue;
@@ -208,24 +171,23 @@ export function build(root, { version = '', env = process.env } = {}) {
     integration: 'framework-native',
     oauth2Engine: 'framework.oauth2.default',
     framework: manifest.framework,
-    providers: manifest.oauth2_providers.map(item => item.id),
+    providers: manifest.oauth2_providers.map((item) => item.id),
     accountKind: provider.accountKind,
     scopeCount: provider.scopes?.length ?? 0,
-    clientIdSource: injected ? 'environment' : 'placeholder',
-    clientSecret: clientSecret ? 'environment' : 'omitted',
+    credentialsOwner: 'host',
+    clientSecretRequired: provider.clientSecretRequired,
   }, null, 2)}\n`));
   files.set('manifest.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
   const bytes = archive(files);
   const output = path.join(root, 'output');
   if (fs.existsSync(output) && fs.lstatSync(output).isSymbolicLink()) throw new Error('output 不能是符号链接');
   fs.mkdirSync(output, { recursive: true });
-  // Drop stale archives so output/ only ever exposes the just-built version.
   for (const name of fs.readdirSync(output)) {
     if (/^tron\.account\.google\..*\.zip$/.test(name)) fs.rmSync(path.join(output, name), { force: true });
   }
   const destination = path.join(output, `${manifest.id}.universal-${manifest.version}.zip`);
   fs.writeFileSync(destination, bytes);
-  return { destination, injected, clientSecret: Boolean(clientSecret), provider };
+  return { destination, fileCount: files.size, bytes: bytes.length, provider };
 }
 
 export function run(command, args, cwd) {

@@ -101,7 +101,7 @@ gcloud services enable tasks.googleapis.com tasksmcp.googleapis.com --project=PR
 
 - Under **Credentials → Create Credentials → OAuth client ID**, configure the application type and redirect URI required by the Tron host; **the redirect URI must match `redirect_uri` passed to `begin_authorize` exactly**.
 - **Check *"Use this client for an AI-powered agent"*.** Google Workspace MCP rejects tokens from standard OAuth clients without this flag.
-- Provide the Client ID and Client Secret via `TRON_GOOGLE_OAUTH_CLIENT_ID` and `TRON_GOOGLE_OAUTH_CLIENT_SECRET` when building `tron.account.google` (see [`eliteforge-capability-account-google`](../eliteforge-capability-account-google/README.md)). This pack **does not need or store** any client secrets.
+- Enter your Client ID and Client Secret in Tron **Settings → External Accounts** (stored encrypted with AES-256-GCM; master key in OS keychain or `TRON_MASTER_KEY`). See [`eliteforge-capability-account-google`](../eliteforge-capability-account-google/README.md). Neither this pack nor `tron.account.google` embeds any client secrets.
 
 ### 4. Using in Tron
 

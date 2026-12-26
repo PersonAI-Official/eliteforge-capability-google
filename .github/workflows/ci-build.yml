@@ -1,16 +1,10 @@
 name: CI & Build Google Capability Packs
 
-# Unified CI, parallel build, and release workflow for all 9 declarative Google
-# Workspace capability packs:
-#   - check:          runs `make doctor` + `make lint` (syntax, manifest rules,
-#                     cross-pack scope catalogue, and cross-pack VERSION sync)
-#   - build-products: builds all 8 product packs in parallel via matrix
-#   - build-account:  builds `tron.account.google` in parallel with products
-#                     (strict on tags / when OAuth secret is configured; smoke
-#                     build with ALLOW_PLACEHOLDER_CLIENT_ID=1 on PRs without
-#                     secrets and skips artifact upload)
-#   - release:        on version tag push, collects all 9 ZIPs + SHA256SUMS and
-#                     creates a GitHub Release
+# Unified secret-free CI, parallel build, and release workflow for all 9 pure-
+# declarative Google Workspace capability packs. Zero repository secrets are
+# used or needed: OAuth2 Client ID / Client Secret are supplied by each user
+# inside Tron's Settings -> External Accounts page (encrypted via OS keychain +
+# AES-256-GCM).
 
 on:
   workflow_dispatch:
@@ -127,9 +121,6 @@ jobs:
     needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    env:
-      TRON_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.TRON_GOOGLE_OAUTH_CLIENT_ID }}
-      TRON_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.TRON_GOOGLE_OAUTH_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
 
@@ -137,24 +128,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Build account-google pack
-        id: build
-        shell: bash
-        run: |
-          if [[ -n "${TRON_GOOGLE_OAUTH_CLIENT_ID}" ]]; then
-            echo "Using repository secret TRON_GOOGLE_OAUTH_CLIENT_ID"
-            make build PACK=eliteforge-capability-account-google
-            echo "real_credentials=true" >> "${GITHUB_OUTPUT}"
-          elif [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            echo "TRON_GOOGLE_OAUTH_CLIENT_ID secret is required for tag releases" >&2
-            exit 1
-          else
-            echo "::warning::TRON_GOOGLE_OAUTH_CLIENT_ID not set; running placeholder smoke build only (artifact will not be uploaded)."
-            ALLOW_PLACEHOLDER_CLIENT_ID=1 make build PACK=eliteforge-capability-account-google
-            echo "real_credentials=false" >> "${GITHUB_OUTPUT}"
-          fi
+      - name: Build secret-free account-google pack
+        run: make build PACK=eliteforge-capability-account-google
 
-      - name: Verify built archive
+      - name: Verify built archive contains no clientId or clientSecret
         shell: bash
         run: |
           shopt -s nullglob
@@ -163,10 +140,24 @@ jobs:
             echo "Expected exactly one account archive, got ${#matches[@]}" >&2
             exit 1
           fi
-          echo "Built archive: ${matches[0]}"
+          archive="${matches[0]}"
+          echo "Built archive: ${archive}"
+          unzip -p "${archive}" manifest.json | node -e "
+            const fs = require('node:fs');
+            const manifest = JSON.parse(fs.readFileSync(0, 'utf8'));
+            for (const p of manifest.oauth2_providers || []) {
+              if (p.clientId !== undefined || p.clientSecret !== undefined) {
+                console.error('Refusing archive containing clientId or clientSecret');
+                process.exit(1);
+              }
+              if (p.clientSecretRequired !== true) {
+                console.error('Expected clientSecretRequired: true');
+                process.exit(1);
+              }
+            }
+          "
 
       - uses: actions/upload-artifact@v4
-        if: ${{ steps.build.outputs.real_credentials == 'true' }}
         with:
           name: tron-account-google-universal
           path: eliteforge-capability-account-google/output/tron.account.google.universal-*.zip

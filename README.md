@@ -58,7 +58,7 @@ eliteforge-capability-google/
 
    For Google Chat, also complete the basic Chat app configuration under the Google Chat API settings in Google Cloud Console.
 2. Create a **Web application** OAuth 2.0 client with your Tron host callback URI, and **check *"Use this client for an AI-powered agent"***.
-3. Build `tron.account.google` with `TRON_GOOGLE_OAUTH_CLIENT_ID` and `TRON_GOOGLE_OAUTH_CLIENT_SECRET` set in your environment (see [`eliteforge-capability-account-google/README.md`](eliteforge-capability-account-google/README.md)). Product packs do not store any client secrets.
+3. In Tron **Settings → External Accounts**, copy the displayed **Authorized Redirect URI** into your Google Cloud OAuth client, then enter your own **Client ID** and **Client Secret**. Credentials are stored encrypted in Tron's local vault (AES-256-GCM, master key in OS keychain or `TRON_MASTER_KEY`). Neither `tron.account.google` nor any product pack stores client secrets.
 
 ## Build & Validation
 
@@ -67,7 +67,7 @@ Requires Node.js 22+ and GNU Make 3.81+:
 ```sh
 make doctor                         # Check Node.js, root VERSION, and all sub-package manifests
 make lint                           # Script syntax, manifest validation, cross-pack scope & version checks
-make build                          # Build all 8 product packs; also builds account-google when TRON_GOOGLE_OAUTH_CLIENT_ID or ALLOW_PLACEHOLDER_CLIENT_ID=1 is set
+make build                          # Build all 9 secret-free capability packs
 make clean                          # Remove output/ from all sub-packages
 make sync-version VERSION=1.1.0     # Sync VERSION (or root VERSION file) across all 9 sub-packages
 make bump-version BUMP=patch        # Bump root VERSION (patch|minor|major) and sync all sub-packages
@@ -78,19 +78,19 @@ Target a single sub-package:
 ```sh
 make lint PACK=eliteforge-capability-google-calendar
 make build PACK=calendar
-make build PACK=eliteforge-capability-account-google ALLOW_PLACEHOLDER_CLIENT_ID=1
+make build PACK=eliteforge-capability-account-google
 ```
 
 Each sub-directory also remains independently runnable with `make doctor`, `make lint`, and `make build`.
 
 ## GitHub Actions CI & Parallel Build
 
-Sub-directories do not keep separate `.github/workflows/` files. The root workflow [`.github/workflows/ci-build.yml`](.github/workflows/ci-build.yml) runs:
+Sub-directories do not keep separate `.github/workflows/` files. The root workflow [`.github/workflows/ci-build.yml`](.github/workflows/ci-build.yml) runs with **zero repository secrets**:
 
 1. `check` — executes `make doctor` and `make lint` (cross-pack scopes, version sync, and no sub-directory workflows; tag pushes also verify tag matches `VERSION`).
 2. `build-products` — builds all 8 product packs in parallel via `strategy.matrix`, checks for leaked native binaries, and uploads each archive.
-3. `build-account` — builds `tron.account.google` in parallel with `build-products` (requires real OAuth secrets on tag pushes and whenever configured; runs a placeholder smoke build without uploading on PRs without secrets).
-4. `release` — on version tag pushes, collects all 9 ZIPs with `SHA256SUMS` and creates a GitHub Release.
+3. `build-account` — builds `tron.account.google` in parallel with `build-products`, verifies `manifest.json` contains neither `clientId` nor `clientSecret`, and uploads the archive.
+4. `release` — on version tag pushes, collects all 9 secret-free ZIPs with `SHA256SUMS` and creates a GitHub Release.
 
 ## License
 

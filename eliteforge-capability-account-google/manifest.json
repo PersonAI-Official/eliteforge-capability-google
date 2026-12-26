@@ -21,7 +21,7 @@
       "tokenUrl": "https://oauth2.googleapis.com/token",
       "revocationUrl": "https://oauth2.googleapis.com/revoke",
       "userinfoUrl": "https://openidconnect.googleapis.com/v1/userinfo",
-      "clientId": "${GOOGLE_OAUTH_CLIENT_ID}",
+      "clientSecretRequired": true,
       "usePkce": true,
       "defaultScopes": [
         "openid",
