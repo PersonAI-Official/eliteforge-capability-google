@@ -2,7 +2,7 @@
 name: calendar
 description: 通过 Google 官方远程 Calendar MCP 查询和管理用户已连接的 Google 日历与日程：列出日历、浏览和搜索事件、查看事件详情、建议会议时间，以及创建、更新、删除日程和回复邀请（写操作受交互式确认保护）。用户提到日历、日程、会议、预约、空闲时间、查档期、约会或回复邀请时使用；账号未连接、缺少 Calendar 权限、服务未启用或 OAuth 客户端配置异常时用于引导排查。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 allowed-tools: mcp_tron_google_calendar_mcp_list_calendars, mcp_tron_google_calendar_mcp_list_events, mcp_tron_google_calendar_mcp_search_events, mcp_tron_google_calendar_mcp_get_event, mcp_tron_google_calendar_mcp_suggest_time, mcp_tron_google_calendar_mcp_create_event, mcp_tron_google_calendar_mcp_update_event, mcp_tron_google_calendar_mcp_delete_event, mcp_tron_google_calendar_mcp_respond_to_event
 ---
 

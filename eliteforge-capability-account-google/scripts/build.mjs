@@ -16,7 +16,7 @@ export const EXPECTED_RUNTIME = 'declarative';
 export const BUILD_INFO = 'build-info.json';
 export const RESERVED_PATHS = ['manifest.json', 'checksums.json', 'signature.json', 'receipt.json'];
 export const PROTOCOL_PARAMS = ['response_type', 'client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method'];
-const DECLARATION_ONLY_KEYS = ['implementations', 'plugins', 'extension_points', 'pages', 'mcp', 'skills', 'tools', 'http_tools'];
+const DECLARATION_ONLY_KEYS = ['implementations', 'plugins', 'extension_points', 'pages', 'mcp', 'tools', 'http_tools'];
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const RANGE = /^[\^~<>=*0-9.\- x||]+$/;
 
@@ -36,6 +36,30 @@ export function safeRelative(relative) {
     if (!part || part === '.' || part === '..' || /[. ]$/.test(part) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part)) throw new Error(`非法资源路径：${relative}`);
   }
   return relative;
+}
+
+// Walk a declared skill root, rejecting symlinks and special files. The same
+// list is used for validation and for the deterministic ZIP payload.
+export function collectSkillFiles(root, skillRoot) {
+  safeRelative(skillRoot);
+  const directory = path.join(root, skillRoot);
+  if (!fs.existsSync(directory) || !fs.lstatSync(directory).isDirectory() || fs.lstatSync(directory).isSymbolicLink()) {
+    throw new Error(`skills 目录不存在或不是普通目录：${skillRoot}`);
+  }
+  const files = [];
+  const walk = (relativeDir) => {
+    for (const entry of fs.readdirSync(path.join(root, relativeDir), { withFileTypes: true })) {
+      const relative = `${relativeDir}/${entry.name}`;
+      safeRelative(relative);
+      if (entry.isSymbolicLink()) throw new Error(`skills 中不能包含符号链接：${relative}`);
+      if (entry.isDirectory()) walk(relative);
+      else if (entry.isFile()) files.push(relative);
+      else throw new Error(`skills 中只能包含普通文件：${relative}`);
+    }
+  };
+  walk(skillRoot);
+  if (files.length === 0) throw new Error(`skills 目录不能为空：${skillRoot}`);
+  return files;
 }
 
 function httpsUrl(url, label) {
@@ -83,6 +107,8 @@ export function validateManifest(manifest, { root = process.cwd() } = {}) {
     if (resource === BUILD_INFO) continue;
     if (!fs.existsSync(path.join(root, resource)) || !fs.lstatSync(path.join(root, resource)).isFile()) throw new Error(`资源文件不存在或不是普通文件：${resource}`);
   }
+  if (!Array.isArray(manifest.skills) || manifest.skills.length === 0) throw new Error('账号包必须声明 skills，并提供账号配置技能');
+  for (const skillRoot of manifest.skills) collectSkillFiles(root, skillRoot);
   const dependencies = manifest.dependencies ?? [];
   const dependencyIds = new Set();
   for (const dependency of dependencies) {
@@ -150,17 +176,32 @@ export function checkProject(root) {
   return manifest;
 }
 
+export function collectFiles(root, manifest) {
+  const files = new Map();
+  const addFile = (relative) => {
+    safeRelative(relative);
+    const target = path.join(root, relative);
+    const stat = fs.lstatSync(target);
+    if (stat.isSymbolicLink()) throw new Error(`打包内容不能是符号链接：${relative}`);
+    if (!stat.isFile()) throw new Error(`打包内容不是普通文件：${relative}`);
+    if (files.has(relative)) throw new Error(`打包路径重复：${relative}`);
+    files.set(relative, fs.readFileSync(target));
+  };
+  for (const resource of manifest.resources) {
+    if (resource === BUILD_INFO) continue;
+    addFile(resource);
+  }
+  for (const skillRoot of manifest.skills) {
+    for (const relative of collectSkillFiles(root, skillRoot)) addFile(relative);
+  }
+  return files;
+}
+
 export function build(root, { version = '' } = {}) {
   const manifest = checkProject(root);
   if (version && version !== manifest.version) throw new Error('VERSION 必须与 manifest.json 一致');
   const provider = manifest.oauth2_providers[0];
-  const files = new Map();
-  for (const resource of manifest.resources) {
-    if (resource === BUILD_INFO) continue;
-    const target = path.join(root, resource);
-    if (fs.lstatSync(target).isSymbolicLink()) throw new Error(`资源不能是符号链接：${resource}`);
-    files.set(resource, fs.readFileSync(target));
-  }
+  const files = collectFiles(root, manifest);
   files.set(BUILD_INFO, Buffer.from(`${JSON.stringify({
     mode: 'declarative',
     platform: EXPECTED_PLATFORM,
@@ -176,6 +217,7 @@ export function build(root, { version = '' } = {}) {
     scopeCount: provider.scopes?.length ?? 0,
     credentialsOwner: 'host',
     clientSecretRequired: provider.clientSecretRequired,
+    skills: manifest.skills,
   }, null, 2)}\n`));
   files.set('manifest.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
   const bytes = archive(files);

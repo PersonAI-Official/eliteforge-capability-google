@@ -3,7 +3,8 @@
 - 本目录是 Google Workspace 能力包父项目，统一管理账号声明包（`eliteforge-capability-account-google`）和各 Google Workspace 产品远程 MCP 能力包（`eliteforge-capability-google-*`）。
 - 所有子包均为**纯声明能力包**：`platform: "any"`、`runtime: "declarative"`、零二进制、无 `backend`、无 `implementations`。不要引入 `native/`、`packager/`、Cargo 或原生二进制。
 - 各子包保持**独立可构建、独立可校验**，并保留原有的 `.git` 历史（如已存在的 `account-google` 与 `google-gmail` 子仓库）。
-- 所有产品包只依赖 `tron.account.google ^1.0.0`，不声明 `tron.oauth2` 依赖；OAuth2 协议由 Framework 内置 `framework.oauth2.default` 引擎执行。
+- 所有产品包只依赖 `tron.account.google ^1.1.0`，不声明 `tron.oauth2` 依赖；OAuth2 协议由 Framework 内置 `framework.oauth2.default` 引擎执行。
+- 账号包 `tron.account.google` 除 OAuth 声明外，还通过 `skills/google-workspace-setup` 提供账号配置技能；技能只包含说明与参考文档，不包含客户端凭据、token 或 Workspace 工具，版本随根 VERSION 同步。
 - 产品包 `external_accounts[0].scopes` 与 `mcp[0].auth.scopes` 必须完全一致，且每个 scope 都必须在 `eliteforge-capability-account-google/manifest.json` 的 `oauth2_providers[0].scopes` 目录中登记；根目录 `make lint` 会执行跨包校验。
 - 绝不提交真实 Client ID / Client Secret 或 token；所有能力包（含 `tron.account.google`）均不得在 `manifest.json` 中嵌入 `clientId` 或 `clientSecret`，OAuth 客户端凭据统一由宿主 Tron 在「设置 → 外部服务账号」中管理并加密存储（AES-256-GCM，主密钥位于系统钥匙串或 `TRON_MASTER_KEY`）。
 - 修改文档中的 Google Cloud 配置说明时，保持「产品 API + 对应 `*mcp.googleapis.com` 双 API」与「OAuth Client 勾选 *Use this client for an AI-powered agent*」两条诊断闭环。

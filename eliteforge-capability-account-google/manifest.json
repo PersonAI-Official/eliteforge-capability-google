@@ -6,12 +6,15 @@
   "platform": "any",
   "runtime": "declarative",
   "description": {
-    "zh-CN": "Google Workspace 账号声明包：声明 Google 官方 OAuth 端点与 Google Workspace 全家桶 scope 目录，由 Framework 内置 OAuth2 引擎（framework.oauth2.default）执行协议。",
-    "en": "Declarative Google Workspace account pack: declares Google's official OAuth endpoints and the Google Workspace scope catalogue; the Framework built-in OAuth2 engine (framework.oauth2.default) runs the protocol."
+    "zh-CN": "Google Workspace 账号声明包：声明 Google 官方 OAuth 端点与 Google Workspace 全家桶 scope 目录，并附带英文配置技能，指导创建 Google Cloud 项目、OAuth 客户端和授权范围；由 Framework 内置 OAuth2 引擎（framework.oauth2.default）执行协议。",
+    "en": "Declarative Google Workspace account pack: declares Google's official OAuth endpoints and the Google Workspace scope catalogue, plus an English setup skill for creating a Google Cloud project, OAuth client, and Workspace API/MCP authorization; the Framework built-in OAuth2 engine (framework.oauth2.default) runs the protocol."
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "framework": "^1.1.0",
   "dependencies": [],
+  "skills": [
+    "skills"
+  ],
   "oauth2_providers": [
     {
       "id": "tron.account.google.oauth",

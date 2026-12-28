@@ -2,7 +2,7 @@
 name: sheets
 description: 通过 Google 官方远程 Sheets MCP 读取与更新用户已连接的 Google Sheets 电子表格：获取表格元数据、读取单元格范围、更新数值与公式、插入行列和执行批量修改（写操作受交互式确认保护）。用户提到 Google Sheets、电子表格、在线表格、读写单元格、公式、插入行列或分析表格数据时使用；账号未连接、缺少 Sheets/Drive 权限、服务未启用或 OAuth 客户端配置异常时用于引导排查。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 allowed-tools: mcp_tron_google_sheets_mcp_get_spreadsheet, mcp_tron_google_sheets_mcp_get_values, mcp_tron_google_sheets_mcp_update_values, mcp_tron_google_sheets_mcp_update_formulas, mcp_tron_google_sheets_mcp_update_spreadsheet, mcp_tron_google_sheets_mcp_insert_dimension
 ---
 

@@ -2,7 +2,7 @@
 name: drive
 description: 通过 Google 官方远程 Drive MCP 浏览、检索、读取、下载、创建、复制及管理用户已连接的 Google Drive 文件、共享云端硬盘、版本与评论（写操作受交互式确认保护）。用户提到 Google Drive、云盘、云端硬盘、查找/读取/下载/创建/复制云盘文件、查看权限或回复评论时使用；账号未连接、缺少 Drive 权限、服务未启用或 OAuth 客户端配置异常时用于引导排查。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 allowed-tools: mcp_tron_google_drive_mcp_list_recent_files, mcp_tron_google_drive_mcp_list_shared_drives, mcp_tron_google_drive_mcp_list_file_revisions, mcp_tron_google_drive_mcp_get_file_metadata, mcp_tron_google_drive_mcp_get_file_permissions, mcp_tron_google_drive_mcp_read_file_content, mcp_tron_google_drive_mcp_download_file_content, mcp_tron_google_drive_mcp_create_file, mcp_tron_google_drive_mcp_copy_file, mcp_tron_google_drive_mcp_request_access, mcp_tron_google_drive_mcp_add_comment_reply, mcp_tron_google_drive_mcp_resolve_comment_thread
 ---
 

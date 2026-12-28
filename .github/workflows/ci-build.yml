@@ -145,6 +145,10 @@ jobs:
           unzip -p "${archive}" manifest.json | node -e "
             const fs = require('node:fs');
             const manifest = JSON.parse(fs.readFileSync(0, 'utf8'));
+            if (!Array.isArray(manifest.skills) || !manifest.skills.includes('skills')) {
+              console.error('Expected account archive to declare its setup skill');
+              process.exit(1);
+            }
             for (const p of manifest.oauth2_providers || []) {
               if (p.clientId !== undefined || p.clientSecret !== undefined) {
                 console.error('Refusing archive containing clientId or clientSecret');
@@ -156,6 +160,10 @@ jobs:
               }
             }
           "
+          unzip -l "${archive}" | grep -q "skills/google-workspace-setup/SKILL.md" || {
+            echo "Expected account archive to contain skills/google-workspace-setup/SKILL.md" >&2
+            exit 1
+          }
 
       - uses: actions/upload-artifact@v4
         with:

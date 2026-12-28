@@ -1,20 +1,22 @@
 # tron.account.google · Google Workspace Account Pack
 
-Pure-declarative Tron capability pack `tron.account.google` (version **1.0.0**, Framework `^1.1.0`): **`platform: "any"`, `runtime: "declarative"`, zero binaries, no backend, no external pack dependencies, and zero embedded secrets**. It declares Google Workspace OAuth 2.0 endpoints (authorization, token, revocation, userinfo), default scopes, `clientSecretRequired: true`, and the Google Workspace scope catalog inside `manifest.json`'s `oauth2_providers[0]`.
+Pure-declarative Tron capability pack `tron.account.google` (version **1.1.0**, Framework `^1.1.0`): **`platform: "any"`, `runtime: "declarative"`, zero binaries, no backend, no external pack dependencies, and zero embedded secrets**. It declares Google Workspace OAuth 2.0 endpoints (authorization, token, revocation, userinfo), default scopes, `clientSecretRequired: true`, and the Google Workspace scope catalog inside `manifest.json`'s `oauth2_providers[0]`. It also ships the English [`google-workspace-setup`](skills/google-workspace-setup/SKILL.md) skill, which guides users through Google Cloud project creation, OAuth client and credential creation, Workspace/MCP API enablement, scopes, redirect URIs, and account authorization.
 
-The OAuth 2.0 protocol is executed by the Framework built-in plugin `framework.oauth2.default` (extension point `framework.oauth2-engine`), so no extra OAuth2 plugin is needed and `dependencies` is `[]`. This pack does not declare `external_accounts` or hold any client credentials or tokens.
+The OAuth 2.0 protocol is executed by the Framework built-in plugin `framework.oauth2.default` (extension point `framework.oauth2-engine`), so no extra OAuth2 plugin is needed and `dependencies` is `[]`. This pack does not declare `external_accounts` or hold any client credentials or tokens. The bundled skill contains instructions only; it does not add Workspace tools. Product packs such as `tron.google.gmail` provide those tools.
 
 ## Structure
 
 ```text
 manifest.json          Pack identity and oauth2_providers[0] (no clientId, no clientSecret)
+skills/google-workspace-setup/SKILL.md            Step-by-step Google Cloud Console setup guidance
+skills/google-workspace-setup/references/         API/scope and troubleshooting references
 scripts/build.mjs      Static validation (forbids clientId/clientSecret) and ZIP packaging
 scripts/archive.mjs    Deterministic ZIP + checksums.json compatible with the Framework installer
 scripts/project.mjs    Unified command entry point (invoked by Makefile)
 Makefile               help/doctor/install/clean/format/lint/test/build/dev/deploy
 ```
 
-Top-level fields in `manifest.json`: `platform: "any"`, `runtime: "declarative"`, `dependencies: []`, `version: "1.0.0"`, `framework: "^1.1.0"`. The host recognizes it as a universal declarative pack (projected as `platformScope: "universal"`, `platforms: []`).
+Top-level fields in `manifest.json`: `platform: "any"`, `runtime: "declarative"`, `dependencies: []`, `version: "1.1.0"`, `framework: "^1.1.0"`, and `skills: ["skills"]`. The host recognizes it as a universal declarative pack (projected as `platformScope: "universal"`, `platforms: []`).
 
 ## Host-Managed OAuth Client Credentials
 
@@ -22,9 +24,11 @@ Top-level fields in `manifest.json`: `platform: "any"`, `runtime: "declarative"`
 
 Instead, each user supplies their own Google Cloud AI Agent OAuth client directly in Tron:
 
-1. Open Tron **Settings → External Accounts** after importing this pack.
-2. Copy the displayed **Authorized Redirect URI** and register it in Google Cloud Console on your Web application OAuth client (with **"Use this client for an AI-powered agent"** checked).
-3. Enter your **Client ID** and **Client Secret** and click **Save credentials**.
+1. Open the bundled `google-workspace-setup` skill for the complete, English step-by-step guide, or follow the summary below.
+2. Open Tron **Settings → External Accounts** after importing this pack.
+3. Copy the displayed **Authorized Redirect URI** and register it in Google Cloud Console on your **Web application** OAuth client with **"Use this client for an AI-powered agent"** checked.
+4. Enable both the product API and the matching `*mcp.googleapis.com` API for each product you plan to use.
+5. Enter your **Client ID** and **Client Secret** and click **Save credentials** or **Save and connect**.
    - Credentials are stored in Tron's local SQLite vault encrypted with **AES-256-GCM** (per-provider AAD).
    - The master key lives exclusively in your OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service) or `TRON_MASTER_KEY` on headless/Docker servers—never in plaintext `application.yaml`.
    - Headless deployments may alternatively provide `TRON_OAUTH_CLIENT_ID_TRON_ACCOUNT_GOOGLE_OAUTH` and `TRON_OAUTH_CLIENT_SECRET_TRON_ACCOUNT_GOOGLE_OAUTH`.
@@ -49,6 +53,7 @@ Default scopes: `openid`, `userinfo.email`, `userinfo.profile` (used with userin
 ## Google Cloud Console Setup Checklist
 
 Follows the official guides: [Configure the Google Workspace MCP servers](https://developers.google.com/workspace/guides/configure-mcp-servers) and [Configure the Gmail MCP server](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server).
+For detailed instructions, exact scope URLs, the optional Personal mode shortcut, and an error-by-error diagnostic matrix, read the bundled [Google Workspace setup skill](skills/google-workspace-setup/SKILL.md), [API/scope reference](skills/google-workspace-setup/references/scopes-and-apis.md), and [troubleshooting guide](skills/google-workspace-setup/references/troubleshooting.md).
 
 ### 1. Enable Both Product API and Matching MCP API
 
@@ -96,16 +101,17 @@ Requires Node.js 22+ and GNU Make 3.81+ (no Rust code, no external dependencies,
 ```sh
 make doctor     # Node version, script syntax, and static manifest checks
 make lint       # node --check + static validation (rejects clientId/clientSecret)
-make build      # Produce secret-free output/tron.account.google.universal-1.0.0.zip
+make build      # Produce secret-free output/tron.account.google.universal-1.1.0.zip
 ```
 
-`VERSION` may be empty or match `manifest.json`. The archive contains `manifest.json`, `README.md`, `LICENSE`, `build-info.json`, and `checksums.json`. By repository convention, this pack contains no test code.
+`VERSION` may be empty or match `manifest.json`. The archive contains `manifest.json`, `README.md`, `LICENSE`, `build-info.json`, `skills/google-workspace-setup/**`, and `checksums.json`. By repository convention, this pack contains no test code.
 
 ## Importing
 
 1. Import the ZIP directly via Tron **Settings → Capability Packs**; `dependencies` is empty, so no extra OAuth2 plugin is needed.
-2. In **Settings → External Accounts**, save your Google OAuth **Client ID** and **Client Secret**, then click **Connect account**.
-3. Install any Google Workspace product pack (for example, `tron.google.gmail` `^1.0.0`) to use its remote MCP tools in conversations.
+2. The `google-workspace-setup` skill becomes available with the pack; assign it to agents that should guide account setup if your host does not assign pack skills automatically.
+3. In **Settings → External Accounts**, save your Google OAuth **Client ID** and **Client Secret**, then click **Connect account**.
+4. Install any Google Workspace product pack (for example, `tron.google.gmail` `^1.1.0`) to use its remote MCP tools in conversations.
 
 ## License
 

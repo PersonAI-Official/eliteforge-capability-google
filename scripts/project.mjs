@@ -121,10 +121,14 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function skillPathForDir(dir) {
-  if (dir === ACCOUNT_PACK_DIR) return null;
-  const slug = dir.replace(/^eliteforge-capability-google-/, '');
-  return path.join(root, dir, 'skills', slug, 'SKILL.md');
+function skillPathsForDir(dir) {
+  const skillsRoot = path.join(root, dir, 'skills');
+  if (!fs.existsSync(skillsRoot)) return [];
+  return fs.readdirSync(skillsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(skillsRoot, entry.name, 'SKILL.md'))
+    .filter((skillPath) => fs.existsSync(skillPath))
+    .sort();
 }
 
 function readSkillVersion(filePath) {
@@ -158,8 +162,13 @@ function updateReadmeVersions(readmePath, manifestId, oldVersion, newVersion) {
   content = content.replace(new RegExp(`(${idEsc} \\^)${oldEsc}`, 'g'), `$1${newVersion}`);
   content = content.replace(new RegExp(`(${accountEsc} \\^)${oldEsc}`, 'g'), `$1${newVersion}`);
   content = content.replace(new RegExp(`(${accountEsc} )${oldEsc}`, 'g'), `$1${newVersion}`);
+  content = content.replace(
+    new RegExp(`("id": "${accountEsc}", "version": "\\^)${oldEsc}(")`, 'g'),
+    `$1${newVersion}$2`,
+  );
   if (manifestId === ACCOUNT_PACK_ID) {
     content = content.replace(new RegExp(`(tron\\.google\\.gmail\` \`\\^)${oldEsc}(\`)`, 'g'), `$1${newVersion}$2`);
+    content = content.replace(new RegExp(`(version: ")${oldEsc}(")`, 'g'), `$1${newVersion}$2`);
   }
 
   if (content !== original) {
@@ -182,12 +191,11 @@ function validateVersions(expectedVersion, targets) {
       if (!accountDep || accountDep.version !== expectedRange) {
         mismatches.push(`${dir}/manifest.json dependencies[${ACCOUNT_PACK_ID}]: ${accountDep?.version ?? '缺失'}（期望 ${expectedRange}）`);
       }
-      const skillPath = skillPathForDir(dir);
-      if (skillPath && fs.existsSync(skillPath)) {
-        const skillVersion = readSkillVersion(skillPath);
-        if (skillVersion !== expectedVersion) {
-          mismatches.push(`${path.relative(root, skillPath)} metadata.version: ${skillVersion ?? '缺失'}（期望 ${expectedVersion}）`);
-        }
+    }
+    for (const skillPath of skillPathsForDir(dir)) {
+      const skillVersion = readSkillVersion(skillPath);
+      if (skillVersion !== expectedVersion) {
+        mismatches.push(`${path.relative(root, skillPath)} metadata.version: ${skillVersion ?? '缺失'}（期望 ${expectedVersion}）`);
       }
     }
   }
@@ -227,8 +235,7 @@ function syncVersions(nextVersion) {
       updatedFiles.push(`${dir}/manifest.json`);
     }
 
-    const skillPath = skillPathForDir(dir);
-    if (skillPath && fs.existsSync(skillPath)) {
+    for (const skillPath of skillPathsForDir(dir)) {
       const prevSkillVersion = readSkillVersion(skillPath);
       if (prevSkillVersion !== nextVersion) {
         updateSkillVersion(skillPath, nextVersion);

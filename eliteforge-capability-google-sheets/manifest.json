@@ -9,12 +9,12 @@
     "zh-CN": "通过 Google 官方远程 Sheets MCP 让 Agent 读取电子表格结构与单元格数据、更新数值与公式、插入行列与批量修改（写操作受交互式确认保护）。",
     "en": "Connects Agents to Google's official hosted Sheets MCP server for reading and updating spreadsheets, values, formulas, and dimensions."
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "framework": "^1.1.0",
   "dependencies": [
     {
       "id": "tron.account.google",
-      "version": "^1.0.0"
+      "version": "^1.1.0"
     }
   ],
   "external_accounts": [

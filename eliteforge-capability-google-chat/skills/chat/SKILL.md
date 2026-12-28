@@ -2,7 +2,7 @@
 name: chat
 description: 通过 Google 官方远程 Chat MCP 检索、阅读和管理用户已连接的 Google Chat 空间与消息：搜索会话和消息、列举消息、发送消息、创建会话、添加表情回应、管理空间成员、标记已读/未读和通知设置（写操作受交互式确认保护）。用户提到 Google Chat、空间、群聊、聊天消息、发消息、查找聊天记录或已读状态时使用；账号未连接、缺少 Chat 权限、服务未启用或 Chat 应用未配置时用于引导排查。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 allowed-tools: mcp_tron_google_chat_mcp_list_messages, mcp_tron_google_chat_mcp_search_conversations, mcp_tron_google_chat_mcp_search_messages, mcp_tron_google_chat_mcp_list_memberships, mcp_tron_google_chat_mcp_get_notification_settings, mcp_tron_google_chat_mcp_send_message, mcp_tron_google_chat_mcp_create_conversation, mcp_tron_google_chat_mcp_add_reaction, mcp_tron_google_chat_mcp_add_membership, mcp_tron_google_chat_mcp_update_membership, mcp_tron_google_chat_mcp_remove_membership, mcp_tron_google_chat_mcp_mark_as_read, mcp_tron_google_chat_mcp_mark_as_unread, mcp_tron_google_chat_mcp_update_notification_settings
 ---
 

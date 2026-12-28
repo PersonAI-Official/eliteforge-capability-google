@@ -2,7 +2,7 @@
 name: slides
 description: 通过 Google 官方远程 Slides MCP 读取与更新用户已连接的 Google Slides 演示文稿：读取文稿结构、单页内容与页面缩略图，以及批量更新幻灯片（写操作受交互式确认保护）。用户提到 Google Slides、幻灯片、PPT、演示文稿、读取某页内容或修改演示文稿时使用；账号未连接、缺少 Slides/Drive 权限、服务未启用或 OAuth 客户端配置异常时用于引导排查。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 allowed-tools: mcp_tron_google_slides_mcp_read_presentation, mcp_tron_google_slides_mcp_read_slide_page, mcp_tron_google_slides_mcp_read_slide_page_thumbnail, mcp_tron_google_slides_mcp_update_presentation
 ---
 

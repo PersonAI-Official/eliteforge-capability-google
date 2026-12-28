@@ -2,7 +2,7 @@
 name: tasks
 description: 通过 Google 官方远程 Tasks MCP 管理用户已连接的 Google Tasks 任务列表与待办任务：列出列表和任务、查看任务详情、创建/更新/完成/取消完成/移动/删除和恢复任务（写操作受交互式确认保护）。用户提到 Google Tasks、待办事项、任务清单、提醒事项、新建任务、标记完成或整理待办时使用；账号未连接、缺少 Tasks 权限、服务未启用或 OAuth 客户端配置异常时用于引导排查。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 allowed-tools: mcp_tron_google_tasks_mcp_list_task_lists, mcp_tron_google_tasks_mcp_list_tasks, mcp_tron_google_tasks_mcp_get_task, mcp_tron_google_tasks_mcp_create_task_list, mcp_tron_google_tasks_mcp_update_task_list, mcp_tron_google_tasks_mcp_create_task, mcp_tron_google_tasks_mcp_update_task, mcp_tron_google_tasks_mcp_complete_task, mcp_tron_google_tasks_mcp_uncomplete_task, mcp_tron_google_tasks_mcp_move_task, mcp_tron_google_tasks_mcp_delete_task, mcp_tron_google_tasks_mcp_undelete_task
 ---
 

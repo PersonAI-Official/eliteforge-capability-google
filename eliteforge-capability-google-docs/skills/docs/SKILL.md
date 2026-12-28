@@ -2,7 +2,7 @@
 name: docs
 description: 通过 Google 官方远程 Docs MCP 读取与批量更新用户已连接的 Google Docs 文档内容（写操作受交互式确认保护）。用户提到 Google Docs、Google 文档、读取文档、总结文档、修改或批量编辑在线文档时使用；账号未连接、缺少 Docs/Drive 权限、服务未启用或 OAuth 客户端配置异常时用于引导排查。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 allowed-tools: mcp_tron_google_docs_mcp_read_doc, mcp_tron_google_docs_mcp_update_doc
 ---
 

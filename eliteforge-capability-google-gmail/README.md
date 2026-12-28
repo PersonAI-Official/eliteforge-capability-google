@@ -1,6 +1,6 @@
 # Google Gmail Capability Pack
 
-**Pure-declarative capability pack · `platform: "any"` · `runtime: "declarative"`** — version **1.0.0**, Framework `^1.1.0`.
+**Pure-declarative capability pack · `platform: "any"` · `runtime: "declarative"`** — version **1.1.0**, Framework `^1.1.0`.
 
 `tron.google.gmail` connects Agents to **Google's official hosted remote Gmail MCP server** (`https://gmailmcp.googleapis.com/mcp/v1`) for searching, reading, composing, and managing the user's connected Gmail mailbox. The entire pack contains only `manifest.json`, `skills/`, docs, and checksums—**a few KB, zero compilation, cross-platform, and no native binaries**:
 
@@ -9,16 +9,16 @@ flowchart LR
     Agent[Agent run] -->|Gmail MCP tools| Host[Tron host: framework.mcp + framework.oauth2.default]
     Host -->|ExternalAccountBroker Bearer token| GmailMCP[Google Remote Gmail MCP<br/>gmailmcp.googleapis.com/mcp/v1]
     GmailMCP -->|User OAuth token| GmailAPI[Gmail API]
-    Account[tron.account.google 1.0.0<br/>Google OAuth endpoints & scope catalog] -.-> Host
+    Account[tron.account.google 1.1.0<br/>Google OAuth endpoints & scope catalog] -.-> Host
     Skill[skills/gmail/SKILL.md] -.-> Agent
 ```
 
 Key constraints:
 
-- A single `tron.google.gmail.any-1.0.0.zip` works across macOS / Windows / Linux / WSL with **no Mach-O / ELF / PE binaries** and no `.exe` / `.dll` / `.dylib` / `.so` files;
+- A single `tron.google.gmail.any-1.1.0.zip` works across macOS / Windows / Linux / WSL with **no Mach-O / ELF / PE binaries** and no `.exe` / `.dll` / `.dylib` / `.so` files;
 - `manifest.json` omits `backend` and `implementations`; tools are served dynamically by the remote MCP server;
 - OAuth 2.0 is handled by Framework's built-in `framework.oauth2.default` engine—**no extra OAuth2 plugin is required**, and credentials are encrypted by Tron's `ExternalAccountBroker`;
-- The sole dependency is `tron.account.google ^1.0.0` (declarative Google Workspace OAuth endpoints + scope catalog).
+- The sole dependency is `tron.account.google ^1.1.0` (declarative Google Workspace OAuth endpoints + scope catalog).
 
 ## Manifest Summary
 
@@ -28,9 +28,9 @@ Key constraints:
   "id": "tron.google.gmail",
   "platform": "any",
   "runtime": "declarative",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "framework": "^1.1.0",
-  "dependencies": [{ "id": "tron.account.google", "version": "^1.0.0" }],
+  "dependencies": [{ "id": "tron.account.google", "version": "^1.1.0" }],
   "external_accounts": [{
     "accountKind": "google.workspace",
     "required": true,
@@ -109,7 +109,7 @@ gcloud services enable gmail.googleapis.com gmailmcp.googleapis.com --project=PR
 
 ### 4. Using in Tron
 
-1. Import `tron.account.google ^1.0.0` and `tron.google.gmail ^1.0.0`.
+1. Import `tron.account.google ^1.1.0` and `tron.google.gmail ^1.1.0`.
 2. Connect your Google Workspace account under **Settings → External Service Accounts** and grant the Gmail scopes.
 3. Enable the Gmail capability pack in your Agent; background tasks automatically fall back to `/mcp/v1self`.
 
@@ -130,10 +130,10 @@ No Rust / Cargo / platform matrix required—only Node.js 22+ and GNU Make 3.81+
 ```sh
 make doctor     # Node version, script syntax, and static manifest checks
 make lint       # Same checks, plus confirms native/ and packager/ are absent
-make build      # Produces output/tron.google.gmail.any-1.0.0.zip
+make build      # Produces output/tron.google.gmail.any-1.1.0.zip
 ```
 
-- Static validation verifies `platform: "any"`, `runtime: "declarative"`, no `backend`, no `implementations`, exact `mcp[0]` fields, matching `external_accounts` / `mcp[0].auth.scopes`, and `tron.account.google ^1.0.0`.
+- Static validation verifies `platform: "any"`, `runtime: "declarative"`, no `backend`, no `implementations`, exact `mcp[0]` fields, matching `external_accounts` / `mcp[0].auth.scopes`, and `tron.account.google ^1.1.0`.
 - Before archiving, every file is scanned to reject `.exe` / `.dll` / `.dylib` / `.so` suffixes and Mach-O / ELF / PE headers.
 - The deterministic ZIP contains `manifest.json`, `README.md`, `build-info.json`, `checksums.json`, and `skills/gmail/SKILL.md`.
 - `build-info.json` records `platform: "any"`, `runtime: "declarative"`, MCP URLs/fallback, dependencies, `googleCloud.productApi: "gmail.googleapis.com"`, `googleCloud.mcpApi: "gmailmcp.googleapis.com"`, and `oauthClientAiAgentRequired: true` (no secrets).
