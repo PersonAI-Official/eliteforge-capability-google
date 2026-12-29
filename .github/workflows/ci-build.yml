@@ -224,4 +224,11 @@ jobs:
           if [[ ! -s release-notes.md ]]; then
             echo "- Release ${GITHUB_REF_NAME}" > release-notes.md
           fi
-          gh release create "${GITHUB_REF_NAME}" release/* --title "${GITHUB_REF_NAME}" --verify-tag --notes-file release-notes.md
+          # Re-tagging an existing version is supported: refresh the existing
+          # release in place instead of failing because it already exists.
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" release/* --clobber
+            gh release edit "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file release-notes.md
+          else
+            gh release create "${GITHUB_REF_NAME}" release/* --title "${GITHUB_REF_NAME}" --verify-tag --notes-file release-notes.md
+          fi
