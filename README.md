@@ -41,7 +41,7 @@ eliteforge-capability-google/
 
 ## Google Cloud Console Setup
 
-For a detailed, user-facing walkthrough, install `tron.account.google` and use its `google-workspace-setup` skill. It covers the Google Cloud Console project flow, the optional Personal mode onboarding shortcut, OAuth consent/audience and exact scopes, creating the Web application Client ID and Client Secret, registering Tron's redirect URI, the AI-powered agent setting, and troubleshooting. The checklist below is the short version.
+For a detailed, user-facing walkthrough, install `tron.account.google` and use its `google-workspace-setup` skill. It asks for the name and project ID of an existing Google Cloud project, then pairs each step with project-scoped clickable Google Cloud Console links. It covers the Google Cloud Console project flow, the optional Personal mode onboarding shortcut, OAuth consent/audience and exact scopes, creating the Web application Client ID and Client Secret, registering Tron's redirect URI, the AI-powered agent setting, and troubleshooting. The checklist below is the short version.
 
 1. Enable both the **product API** and its matching **`*mcp.googleapis.com` MCP API** in your Google Cloud project (enabling only one results in `403 SERVICE_DISABLED`):
 

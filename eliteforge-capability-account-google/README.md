@@ -1,6 +1,6 @@
 # tron.account.google · Google Workspace Account Pack
 
-Pure-declarative Tron capability pack `tron.account.google` (version **1.1.0**, Framework `^1.1.0`): **`platform: "any"`, `runtime: "declarative"`, zero binaries, no backend, no external pack dependencies, and zero embedded secrets**. It declares Google Workspace OAuth 2.0 endpoints (authorization, token, revocation, userinfo), default scopes, `clientSecretRequired: true`, and the Google Workspace scope catalog inside `manifest.json`'s `oauth2_providers[0]`. It also ships the English [`google-workspace-setup`](skills/google-workspace-setup/SKILL.md) skill, which guides users through Google Cloud project creation, OAuth client and credential creation, Workspace/MCP API enablement, scopes, redirect URIs, and account authorization.
+Pure-declarative Tron capability pack `tron.account.google` (version **1.1.0**, Framework `^1.1.0`): **`platform: "any"`, `runtime: "declarative"`, zero binaries, no backend, no external pack dependencies, and zero embedded secrets**. It declares Google Workspace OAuth 2.0 endpoints (authorization, token, revocation, userinfo), default scopes, `clientSecretRequired: true`, and the Google Workspace scope catalog inside `manifest.json`'s `oauth2_providers[0]`. It also ships the English [`google-workspace-setup`](skills/google-workspace-setup/SKILL.md) skill, which asks for an existing project's name and project ID, gives project-scoped clickable Google Cloud Console links, and guides users through Google Cloud project creation, OAuth client and credential creation, Workspace/MCP API enablement, scopes, redirect URIs, and account authorization.
 
 The OAuth 2.0 protocol is executed by the Framework built-in plugin `framework.oauth2.default` (extension point `framework.oauth2-engine`), so no extra OAuth2 plugin is needed and `dependencies` is `[]`. This pack does not declare `external_accounts` or hold any client credentials or tokens. The bundled skill contains instructions only; it does not add Workspace tools. Product packs such as `tron.google.gmail` provide those tools.
 
@@ -9,7 +9,7 @@ The OAuth 2.0 protocol is executed by the Framework built-in plugin `framework.o
 ```text
 manifest.json          Pack identity and oauth2_providers[0] (no clientId, no clientSecret)
 skills/google-workspace-setup/SKILL.md            Step-by-step Google Cloud Console setup guidance
-skills/google-workspace-setup/references/         API/scope and troubleshooting references
+skills/google-workspace-setup/references/         API/scope, console-link, and troubleshooting references
 scripts/build.mjs      Static validation (forbids clientId/clientSecret) and ZIP packaging
 scripts/archive.mjs    Deterministic ZIP + checksums.json compatible with the Framework installer
 scripts/project.mjs    Unified command entry point (invoked by Makefile)
@@ -53,7 +53,7 @@ Default scopes: `openid`, `userinfo.email`, `userinfo.profile` (used with userin
 ## Google Cloud Console Setup Checklist
 
 Follows the official guides: [Configure the Google Workspace MCP servers](https://developers.google.com/workspace/guides/configure-mcp-servers) and [Configure the Gmail MCP server](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server).
-For detailed instructions, exact scope URLs, the optional Personal mode shortcut, and an error-by-error diagnostic matrix, read the bundled [Google Workspace setup skill](skills/google-workspace-setup/SKILL.md), [API/scope reference](skills/google-workspace-setup/references/scopes-and-apis.md), and [troubleshooting guide](skills/google-workspace-setup/references/troubleshooting.md).
+For detailed instructions, exact scope URLs, project-scoped console links, the optional Personal mode shortcut, and an error-by-error diagnostic matrix, read the bundled [Google Workspace setup skill](skills/google-workspace-setup/SKILL.md), [API/scope reference](skills/google-workspace-setup/references/scopes-and-apis.md), [console-link reference](skills/google-workspace-setup/references/console-links.md), and [troubleshooting guide](skills/google-workspace-setup/references/troubleshooting.md).
 
 ### 1. Enable Both Product API and Matching MCP API
 

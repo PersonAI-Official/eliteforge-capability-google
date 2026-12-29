@@ -2,6 +2,8 @@
 
 Use this matrix after confirming the Tron account pack and the relevant product pack are installed and enabled. Ask for the exact error message and the step where it appeared. Do not ask the user to share the Client Secret, authorization code, access token, or refresh token.
 
+When the user's Google Cloud project ID is known, include the matching project-scoped clickable link (for example, [Clients](https://console.cloud.google.com/auth/clients?project=PROJECT_ID), [Data Access](https://console.cloud.google.com/auth/scopes?project=PROJECT_ID), or [APIs & Services → Library](https://console.cloud.google.com/apis/library?project=PROJECT_ID)) with each repair step instead of giving only the menu path. See [console-links.md](console-links.md) for the full list.
+
 ## Triage in order
 
 1. **Is the right Tron provider present?** The `tron.account.google` pack supplies the Google Workspace provider and this skill. A product pack such as `tron.google.gmail` supplies the actual tools.

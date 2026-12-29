@@ -15,7 +15,7 @@ Use this reference after choosing which Tron Google Workspace product packs the 
 | `tron.google.chat` | Google Chat API (`chat.googleapis.com`) | Chat MCP API (`chatmcp.googleapis.com`) |
 | `tron.google.tasks` | Google Tasks API (`tasks.googleapis.com`) | Tasks MCP API (`tasksmcp.googleapis.com`) |
 
-In **APIs & Services → Library**, search for each display name (for example, `Gmail API` and `Gmail MCP API`) and enable both. The parenthesized service names are the identifiers used by `gcloud`.
+In **APIs & Services → Library**, search for each display name (for example, `Gmail API` and `Gmail MCP API`) and enable both. The parenthesized service names are the identifiers used by `gcloud` and by the console's `apiid` parameter. With the user's project ID known, turn each service name into a clickable, project-scoped enable link: `https://console.cloud.google.com/flows/enableapi?apiid=<service-name>&project=PROJECT_ID`. For example: [Enable Gmail API](https://console.cloud.google.com/flows/enableapi?apiid=gmail.googleapis.com&project=PROJECT_ID) and [Enable Gmail MCP API](https://console.cloud.google.com/flows/enableapi?apiid=gmailmcp.googleapis.com&project=PROJECT_ID).
 
 For Google Chat, also complete the basic app setup on the Google Chat API configuration page in Google Cloud Console. Chat configuration is separate from enabling `chatmcp.googleapis.com`.
 
@@ -51,7 +51,7 @@ The account pack declares these default scopes for sign-in and account identific
 
 ## Scopes requested by each Tron product pack
 
-The scope lists below match the current product-pack manifests. The Google Cloud **Data Access** page is where the user adds the same scope URLs to the OAuth consent configuration. A scope grants a capability to the Tron connection; enabling an API alone does not grant user data access.
+The scope lists below match the current product-pack manifests. The Google Cloud [Data Access](https://console.cloud.google.com/auth/scopes?project=PROJECT_ID) page is where the user adds the same scope URLs to the OAuth consent configuration. A scope grants a capability to the Tron connection; enabling an API alone does not grant user data access.
 
 ### Gmail — `tron.google.gmail`
 
