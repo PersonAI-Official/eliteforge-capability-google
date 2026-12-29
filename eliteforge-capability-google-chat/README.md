@@ -2,6 +2,8 @@
 
 **Pure-declarative capability pack · `platform: "any"` · `runtime: "declarative"`** — version **1.1.0**, Framework `^1.1.0`.
 
+**Only Google Workspace (enterprise) accounts are supported; personal Gmail accounts cannot use this pack.**
+
 `tron.google.chat` connects Agents to **Google's official hosted remote Chat MCP server** (`https://chatmcp.googleapis.com/mcp/v1`) for searching conversations, reading and sending messages, adding reactions, managing memberships, updating read states, and adjusting notification settings. The entire pack contains only `manifest.json`, `skills/`, docs, and checksums—**a few KB, zero compilation, cross-platform, and no native binaries**:
 
 ```mermaid
