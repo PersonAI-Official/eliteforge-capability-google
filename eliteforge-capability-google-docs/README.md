@@ -82,7 +82,7 @@ Actual tool lists and schemas are determined by the Google MCP server and each R
 | Read | `read_doc` |
 | Write | `update_doc` |
 
-`skills/docs/SKILL.md` provides usage workflows, elicitation/fallback guidance, and safety instructions.
+`skills/docs/SKILL.md` provides usage workflows, link insertion rules (ordinary external links use `updateTextStyle` with `link.url`; `insertRichLink` only supports Google Docs/Sheets/Slides/Drive URLs), image deletion rules (inline images use `deleteContentRange`; `deletePositionedObject` only applies to existing positioned objects, and this MCP has no `insertPositionedImage` entry), elicitation/fallback guidance, and safety instructions.
 
 ## Google Cloud Console Setup Checklist
 

@@ -1,6 +1,6 @@
 ---
 name: docs
-description: 通过 Google 官方远程 Docs MCP 读取与批量更新用户已连接的 Google Docs 文档内容（写操作受交互式确认保护）。用户提到 Google Docs、Google 文档、读取文档、总结文档、修改或批量编辑在线文档时使用；账号未连接、缺少 Docs/Drive 权限、服务未启用或 OAuth 客户端配置异常时用于引导排查。
+description: 通过 Google 官方远程 Docs MCP 读取与批量更新用户已连接的 Google Docs 文档内容（写操作受交互式确认保护）。用户提到 Google Docs、Google 文档、读取文档、总结文档、修改或批量编辑在线文档，需要插入普通超链接、Google 文档富链接，或需要处理文档中的内联图片/浮动图片时使用；账号未连接、缺少 Docs/Drive 权限、服务未启用或 OAuth 客户端配置异常时用于引导排查。
 metadata:
   version: "1.1.0"
 allowed-tools: mcp_tron_google_docs_mcp_read_doc, mcp_tron_google_docs_mcp_update_doc
@@ -25,6 +25,63 @@ allowed-tools: mcp_tron_google_docs_mcp_read_doc, mcp_tron_google_docs_mcp_updat
 | 远程工具 | 用途与注意点 |
 | --- | --- |
 | `update_doc` | 对指定 `documentId` 提交批量更新请求（batchUpdate 语义，修改前先读取最新结构与索引）。 |
+
+## 超链接与富链接（重要）
+
+- **普通外部网页链接**：不要使用 `insertRichLink`。先确保目标文字已存在于文档中（不存在时先用 `insertText` 写入），再用 `update_doc` 提交 `updateTextStyle`，通过 `textStyle.link.url`（即 `link: {url: "https://..."}`）给已有文字加超链接。
+- **`insertRichLink` 只支持 Google 自家文档**：目标必须是 Google Docs、Sheets、Slides 或 Drive 文件链接，例如 `docs.google.com/document/d/...`、`docs.google.com/spreadsheets/d/...`、`docs.google.com/presentation/d/...` 或 `drive.google.com/...`。Google 会读取目标文档元数据生成富链接卡片；传入普通公开网站或第三方 URL 会报 `The URL is invalid`。
+- 富链接卡片的标题由 Google 从目标文档解析，**不要传 `title` 字段**（会报 `should not specify a title`）。需要自定义显示文字时，也使用 `updateTextStyle` 的 `link.url` 为已有文字加超链接。
+- 两种写入都遵循下方的读取、索引与交互式确认要求。以下请求形状用于说明 Google Docs API batchUpdate 字段，实际调用参数以本次 Run 注入的 `update_doc` schema 为准。
+
+普通外链示例（给索引 10–20 的已有文字加超链接）：
+
+```json
+{
+  "updateTextStyle": {
+    "range": { "startIndex": 10, "endIndex": 20 },
+    "textStyle": { "link": { "url": "https://example.com/page" } },
+    "fields": "link"
+  }
+}
+```
+
+Google 自家文档富链接示例：
+
+```json
+{
+  "insertRichLink": {
+    "location": { "index": 10 },
+    "uri": "https://docs.google.com/document/d/DOCUMENT_ID/edit"
+  }
+}
+```
+
+## 图片：内联图片与浮动图片（重要）
+
+Google Docs 的图片有两套完全不同的模型，删除方式不能混用：
+
+- **内联图片 (`inlineObjects`)**：随文字排版，占一个字符位；由 `insertInlineImage` 创建，读取时在段落中表现为 `inlineObjectElement`。删除时对该字符位提交 `deleteContentRange`，不要使用 `deletePositionedObject`。
+- **浮动图片 (`positionedObjects`)**：压在文字上方或周围，有绝对坐标和环绕方式；只能通过 `deletePositionedObject(objectId)` 删除。
+
+Docs MCP 工具集没有创建浮动图片的入口（没有 `insertPositionedImage`），因此本能力包无法新建浮动图片；`deletePositionedObject` 只适用于文档中原本已存在的浮动图片。把 `insertInlineImage` 返回的内联图片 objectId（例如 `kix...`）传给 `deletePositionedObject` 会返回 `No positioned object with ID`——这是准确报错，不是工具缺陷，应改用 `deleteContentRange` 删除该内联图片字符位。该限制属于能力缺口。
+
+删除内联图片示例（索引以最新 `read_doc` 结果为准）：
+
+```json
+{
+  "deleteContentRange": {
+    "range": { "startIndex": 10, "endIndex": 11 }
+  }
+}
+```
+
+删除浮动图片示例（仅用于 `positionedObjects` 中已有的 objectId）：
+
+```json
+{
+  "deletePositionedObject": { "objectId": "kix...." }
+}
+```
 
 ## 写操作与交互式确认
 
